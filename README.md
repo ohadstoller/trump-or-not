@@ -1,160 +1,68 @@
-# Trump or Not 🇺🇸
+# Trump or Not
 
-An AI-powered Twitter bot that generates Trump-style tweets based on current news headlines.
+A scheduled bot that reads the news and posts a short parody tweet. **Grok writes the tweet.** The app calls the xAI API (`https://api.x.ai/v1`, model `grok-4.7`) through the OpenAI-compatible Chat Completions endpoint. OpenAI still works if you opt in.
 
-## Overview
+## How Grok is used
 
-This bot uses OpenAI's GPT-4 to generate authentic-sounding Donald Trump tweets based on real-time news. It posts automatically 6-8 times daily via GitHub Actions.
+1. `src/config/aiProvider.ts` picks the provider. **Grok is the default** whenever `XAI_API_KEY` is set, when both keys are set, and when nothing is configured yet.
+2. `src/services/aiService.ts` sends the headlines plus a style prompt to `chat.completions` using model `grok-4.7` (the id in the current [xAI docs](https://docs.x.ai)).
+3. The same call shape targets OpenAI only when you set `AI_PROVIDER=openai`, or when `OPENAI_API_KEY` is the only key present so an existing setup keeps running.
 
-## Features
+No API call is made until the bot actually drafts a tweet. `npm test` covers provider selection with a mocked client.
 
-- 🤖 AI-generated Trump-style tweets using GPT-4
-- 📰 Real-time news integration (NewsAPI or RSS)
-- 🐦 Automated Twitter posting
-- 📅 Scheduled via GitHub Actions (6-8 tweets/day)
-- 🎯 Variety logic to avoid repetitive topics
-- 💾 State management to track tweet history
-- 🧪 Dry-run mode for testing
+## Run
 
-## Tech Stack
+Node.js 20+.
 
-- **Runtime:** Node.js 20+ with TypeScript
-- **APIs:** OpenAI, Twitter API v2, NewsAPI
-- **Scheduler:** GitHub Actions
-- **Storage:** JSON file state management
-
-## Setup
-
-### Prerequisites
-
-- Node.js 20 or higher
-- OpenAI API key
-- Twitter Developer account with Elevated API access
-- NewsAPI key (optional - can use RSS instead)
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/yourusername/trump-or-not.git
-cd trump-or-not
-```
-
-2. Install dependencies:
 ```bash
 npm install
-```
-
-3. Configure environment variables:
-```bash
 cp .env.example .env
-# Edit .env with your API keys
-```
-
-4. Build the project:
-```bash
-npm run build
-```
-
-### Configuration
-
-Edit `.env` with your API credentials:
-
-```env
-OPENAI_API_KEY=sk-proj-xxxxxxxxxxxxxxxxxxxx
-TWITTER_API_KEY=xxxxxxxxxxxxxxxxxxxx
-TWITTER_API_SECRET=xxxxxxxxxxxxxxxxxxxx
-TWITTER_ACCESS_TOKEN=xxxxxxxxxxxxxxxxxxxx
-TWITTER_ACCESS_SECRET=xxxxxxxxxxxxxxxxxxxx
-NEWS_API_KEY=xxxxxxxxxxxxxxxxxxxx
-```
-
-## Usage
-
-### Development
-
-Run locally with TypeScript:
-```bash
-npm run dev
-```
-
-### Dry Run Mode
-
-Test without posting to Twitter:
-```bash
 npm run dry-run
 ```
 
-### Production
+`dry-run` fetches headlines and asks Grok for a tweet, then skips posting. `npm start` posts for real after `npm run build`.
 
-Build and run:
+### Environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `XAI_API_KEY` | Yes, for the default provider | xAI key from [console.x.ai](https://console.x.ai). Sent as `Authorization: Bearer` to `https://api.x.ai/v1`. |
+| `AI_PROVIDER` | No | `grok` (default) or `openai`. |
+| `AI_MODEL` | No | Overrides the model. Defaults: `grok-4.7`, or `gpt-4-turbo-preview` when the provider is OpenAI. |
+| `OPENAI_API_KEY` | Only if `AI_PROVIDER=openai` | Optional OpenAI provider. |
+| `TWITTER_API_KEY`, `TWITTER_API_SECRET`, `TWITTER_ACCESS_TOKEN`, `TWITTER_ACCESS_SECRET` | Yes, to post | X API v2 user credentials. |
+| `NEWS_API_KEY` | No | NewsAPI headlines. Without it, the bot uses the Google News RSS feed. |
+| `DRY_RUN` | No | `true` generates a tweet and does not post it. |
+| `TIMEZONE` | No | Defaults to `America/New_York`. |
+
+Copy `.env.example` and replace the placeholders. Do not commit real keys. In GitHub Actions, set the same names as repository secrets (`XAI_API_KEY`, and `OPENAI_API_KEY` only if you want the optional provider). `AI_PROVIDER` and `AI_MODEL` are repository variables when you want to override the defaults.
+
+## Checks
+
 ```bash
+npm run lint
+npm test
 npm run build
-npm start
 ```
 
-## Deployment
+`npm test` does not call xAI or OpenAI. `npm run test:ai` does, and needs a real key.
 
-See [docs/04-deployment.md](docs/04-deployment.md) for detailed deployment instructions.
-
-### Quick Deploy to GitHub Actions
-
-1. Push code to GitHub
-2. Add secrets in repository Settings → Secrets → Actions
-3. Enable GitHub Actions
-4. The bot will run automatically on schedule
-
-## Documentation
-
-Detailed implementation guides:
-
-- [Phase 1: Setup & Configuration](docs/01-setup.md)
-- [Phase 2: Core Services](docs/02-services.md)
-- [Phase 3: Integration & Testing](docs/03-integration.md)
-- [Phase 4: Deployment](docs/04-deployment.md)
-
-## Project Structure
+## Layout
 
 ```
-trump-or-not/
-├── src/
-│   ├── services/        # API integrations
-│   ├── utils/           # Utilities (logger, storage)
-│   ├── config/          # Configuration management
-│   └── index.ts         # Main orchestrator
-├── data/
-│   └── state.json       # Bot state & history
-├── docs/                # Implementation guides
-├── .github/workflows/   # GitHub Actions
-└── package.json
+src/config/aiProvider.ts    provider and model selection
+src/services/aiService.ts   Grok / OpenAI chat call
+src/services/newsService.ts headlines
+src/services/twitterService.ts posting
+src/index.ts                one run: news → Grok → post
+tests/                      mocked provider tests
+.github/workflows/post-tweet.yml
 ```
 
-## Cost Estimate
-
-- **OpenAI:** ~$2-3/month (GPT-4-turbo)
-- **Twitter API:** Free (Elevated access)
-- **NewsAPI:** Free tier
-- **GitHub Actions:** Free
-
-**Total:** ~$3/month
-
-## Security
-
-- Never commit `.env` file
-- Use GitHub Secrets for production
-- Rotate API keys regularly
-- Enable 2FA on all accounts
+GitHub Actions runs the bot several times a day (`post-tweet.yml`). The phase notes in `docs/` describe the original build; this README is the current source of truth for the model provider.
 
 ## License
 
-MIT
+MIT. Copyright Ohad Stoller. See [LICENSE](LICENSE).
 
-## Contributing
-
-Pull requests welcome! Please follow conventional commit messages.
-
-## Disclaimer
-
-This is a parody/satire bot. Generated tweets are fictional and for entertainment purposes only.
-
-
+This is a parody. Generated posts are fictional.

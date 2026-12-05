@@ -1,7 +1,7 @@
 {
   "name": "trump-or-not",
   "version": "1.0.0",
-  "description": "AI-powered bot that generates Trump-style tweets based on current news",
+  "description": "News bot that drafts parody tweets with xAI Grok (OpenAI optional)",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -11,16 +11,20 @@
     "validate": "ts-node src/validate-setup.ts",
     "debug:env": "ts-node src/debug-env.ts",
     "test:news": "ts-node src/test-news.ts",
-    "test:openai": "ts-node src/test-openai.ts"
+    "test:ai": "ts-node src/test-openai.ts",
+    "test:openai": "ts-node src/test-openai.ts",
+    "lint": "tsc -p tsconfig.tests.json --noEmit",
+    "test": "node --require ts-node/register --test tests/aiProvider.test.ts tests/aiService.test.ts"
   },
   "keywords": [
     "twitter",
     "bot",
+    "grok",
+    "xai",
     "openai",
-    "trump",
     "automation"
   ],
-  "author": "",
+  "author": "Ohad Stoller",
   "license": "MIT",
   "dependencies": {
     "axios": "^1.6.2",

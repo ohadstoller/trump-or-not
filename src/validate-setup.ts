@@ -52,12 +52,16 @@ async function validateSetup(): Promise<void> {
     hasErrors = true;
   }
 
-  // Step 4: Check OpenAI (we'll just check the key is set, not make a call)
-  logger.info('\nStep 4: Checking OpenAI configuration...');
-  if (config.openai.apiKey && config.openai.apiKey.startsWith('sk-')) {
-    logger.info('✓ OpenAI API key configured (format looks correct)');
+  // Step 4: Check the selected model provider (no live API call)
+  logger.info('\nStep 4: Checking AI provider...');
+  const keyLabel = config.ai.provider === 'grok' ? 'XAI_API_KEY' : 'OPENAI_API_KEY';
+  if (config.ai.apiKey) {
+    logger.info(`✓ ${config.ai.provider} configured`, {
+      model: config.ai.model,
+      key: keyLabel,
+    });
   } else {
-    logger.error('✗ OpenAI API key missing or invalid format');
+    logger.error(`✗ ${keyLabel} missing for the ${config.ai.provider} provider`);
     hasErrors = true;
   }
 
