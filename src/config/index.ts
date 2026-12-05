@@ -3,15 +3,14 @@
  */
 
 import * as dotenv from 'dotenv';
+import { AIProviderConfig, resolveAIProvider } from './aiProvider';
 import { logger } from '../utils/logger';
 
 // Load environment variables
 dotenv.config();
 
 export interface AppConfig {
-  openai: {
-    apiKey: string;
-  };
+  ai: AIProviderConfig;
   twitter: {
     apiKey: string;
     apiSecret: string;
@@ -38,9 +37,7 @@ class ConfigManager {
 
   private loadConfig(): AppConfig {
     return {
-      openai: {
-        apiKey: process.env.OPENAI_API_KEY || '',
-      },
+      ai: resolveAIProvider(process.env),
       twitter: {
         apiKey: process.env.TWITTER_API_KEY || '',
         apiSecret: process.env.TWITTER_API_SECRET || '',
@@ -61,12 +58,11 @@ class ConfigManager {
   private validateConfig(): void {
     const errors: string[] = [];
 
-    // Required OpenAI configuration
-    if (!this.config.openai.apiKey) {
-      errors.push('OPENAI_API_KEY is required');
+    if (!this.config.ai.apiKey) {
+      const keyName = this.config.ai.provider === 'grok' ? 'XAI_API_KEY' : 'OPENAI_API_KEY';
+      errors.push(`${keyName} is required for the ${this.config.ai.provider} provider`);
     }
 
-    // Required Twitter configuration
     if (!this.config.twitter.apiKey) {
       errors.push('TWITTER_API_KEY is required');
     }
@@ -80,7 +76,6 @@ class ConfigManager {
       errors.push('TWITTER_ACCESS_SECRET is required');
     }
 
-    // News API key is optional (can use RSS instead)
     if (!this.config.news.apiKey) {
       logger.warn('NEWS_API_KEY not set, will use RSS feed instead');
     }
@@ -93,6 +88,8 @@ class ConfigManager {
     logger.info('Configuration loaded successfully', {
       nodeEnv: this.config.app.nodeEnv,
       dryRun: this.config.app.dryRun,
+      aiProvider: this.config.ai.provider,
+      aiModel: this.config.ai.model,
       hasNewsApiKey: !!this.config.news.apiKey,
     });
   }
@@ -105,5 +102,3 @@ class ConfigManager {
 // Export singleton instance
 export const configManager = new ConfigManager();
 export const config = configManager.getConfig();
-
-

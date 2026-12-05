@@ -6,7 +6,7 @@ import { logger } from './utils/logger';
 import { storage } from './utils/storage';
 import { config } from './config';
 import { newsService } from './services/newsService';
-import { openaiService } from './services/openaiService';
+import { AIService } from './services/aiService';
 import { twitterService } from './services/twitterService';
 
 /**
@@ -46,9 +46,13 @@ function checkVariety(newTopics: string[], recentTopics: string[][]): boolean {
  * Main workflow execution
  */
 async function main(): Promise<void> {
+  const aiService = AIService.fromProviderConfig(config.ai);
+
   logger.info('=== Trump Bot Starting ===', {
     nodeEnv: config.app.nodeEnv,
     dryRun: config.app.dryRun,
+    aiProvider: config.ai.provider,
+    aiModel: config.ai.model,
     timestamp: new Date().toISOString(),
   });
 
@@ -71,8 +75,11 @@ async function main(): Promise<void> {
     });
 
     // Step 3: Generate Trump-style tweet
-    logger.info('Generating Trump-style tweet');
-    const tweet = await openaiService.generateTweet(headlines);
+    logger.info('Generating Trump-style tweet', {
+      provider: config.ai.provider,
+      model: config.ai.model,
+    });
+    const tweet = await aiService.generateTweet(headlines);
     
     logger.info('Tweet generated successfully', {
       length: tweet.length,
@@ -81,7 +88,7 @@ async function main(): Promise<void> {
 
     // Step 4: Extract topics for variety checking
     logger.info('Extracting topics from tweet');
-    const topics = await openaiService.extractTopics(tweet);
+    const topics = await aiService.extractTopics(tweet);
     
     logger.info('Topics extracted', { topics });
 
